@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Transferts : le top 10 s’envole (1996–2026)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Les couleurs se changent ici */
+  :root{
+    --bg:#0a120f; --bg-2:#0f1a15; --surface:#142219; --surface-2:#182a1e;
+    --hair:rgba(243,241,231,.09); --hair-strong:rgba(243,241,231,.16);
+    --ink:#f3f1e7; --ink-dim:#a9b7ad; --ink-faint:#6d7d72;
+    --gold:#d9a441;      /* records, sélection, nouvelles entrées */
+    --mint:#58d3a6;      /* moyenne du top 10 */
+    --attack:#e2664a; --mid:#d9a441; --def:#4f8fd1; --gk:#a678d1;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; min-height:100%;
+    background:
+      radial-gradient(1200px 500px at 50% -10%, rgba(217,164,65,.10), transparent 60%),
+      linear-gradient(180deg, var(--bg-2), var(--bg) 40%);
+    background-color:var(--bg);
+    color:var(--ink);
+    font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none;
+    background-image:repeating-linear-gradient(180deg, transparent 0 118px, rgba(243,241,231,.025) 118px 119px);
+  }
+  button{font:inherit; color:inherit}
+  .wrap{position:relative; z-index:1; width:100%; max-width:650px; min-width:320px; margin:0 auto; padding:18px 14px 44px}
+
+  /* ---- en-tête ---- */
+  h1{font-family:'Oswald',sans-serif; font-weight:600; font-size:clamp(20px,5.2vw,26px); line-height:1.1; letter-spacing:.01em; margin:0 0 6px}
+  h1 em{font-style:normal; color:var(--gold)}
+  .lede{color:var(--ink-dim); font-size:13.5px; line-height:1.5; margin:0 0 14px}
+  .lede b{color:var(--ink); font-weight:600}
+
+  /* ---- cartes ---- */
+  .card{background:linear-gradient(180deg,var(--surface-2),var(--surface)); border:1px solid var(--hair); border-radius:var(--radius)}
+  .chart-card{padding:12px 8px 12px}
+
+  /* ---- légende des points + infobulle ---- */
+  .dots-hint{display:flex; align-items:flex-start; gap:9px; margin:2px 6px 8px; font-size:12px; line-height:1.4; color:var(--ink-dim)}
+  .dots-hint b{color:var(--ink); font-weight:600}
+  .rdot{flex:none; width:10px; height:10px; margin-top:3px; border-radius:50%; background:var(--gold); box-shadow:0 0 0 3px rgba(217,164,65,.25)}
+  .tip{position:absolute; z-index:4; pointer-events:none; background:#0f1a15; border:1px solid var(--gold); border-radius:8px; padding:6px 10px; font-size:12px; line-height:1.35; white-space:nowrap; box-shadow:0 6px 16px rgba(0,0,0,.45)}
+  .tip b{display:block; font-weight:700; color:var(--ink)}
+  .tip span{color:var(--gold); font-weight:600}
+  .tip[hidden]{display:none}
+
+  /* ---- graphique ---- */
+  #chart{position:relative; width:100%}
+  #chart svg{display:block; width:100%; height:auto; touch-action:pan-y; cursor:ew-resize; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; outline:none}
+  #chart svg:focus-visible{outline:2px solid var(--mint); outline-offset:2px; border-radius:6px}
+  .g-grid{stroke:rgba(243,241,231,.08); stroke-width:1}
+  .g-base{stroke:rgba(243,241,231,.28); stroke-width:1}
+  .g-axis{fill:#9db0a4; font-size:12px}
+  @media (min-width:480px){ .g-axis{font-size:13px} }
+  .a-fill{fill:var(--mint); opacity:.10}
+  .gap-fill{fill:var(--gold); opacity:.17}
+  .l-avg{fill:none; stroke:var(--mint); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round}
+  .l-rec{fill:none; stroke:var(--ink); stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
+  .d-rec{fill:var(--gold); stroke:var(--surface); stroke-width:2}
+  .d-rec.hot{stroke:var(--ink)}
+  .mk-line{stroke:var(--gold); stroke-width:1.25; stroke-dasharray:3 3}
+  .mk-avg{fill:var(--mint); stroke:var(--surface); stroke-width:2}
+  .mk-rec{fill:var(--surface); stroke:var(--gold); stroke-width:2.5}
+  .mk-pill{fill:var(--gold)}
+  .mk-year{fill:#141b10; font-weight:700; font-size:12px}
+  .lbl{fill:var(--ink); font-weight:700; paint-order:stroke; stroke:var(--surface); stroke-width:3.5px; stroke-linejoin:round; pointer-events:none}
+  .lbl.avg{fill:var(--mint)}
+  .leader{stroke:rgba(243,241,231,.45); stroke-width:1; stroke-dasharray:2 2; pointer-events:none}
+
+  .legend{display:flex; flex-wrap:wrap; gap:5px 14px; margin:8px 6px 0; padding:0; list-style:none; font-size:11.5px; color:var(--ink-dim)}
+  .legend li{display:inline-flex; align-items:center; gap:6px}
+  .sw{display:inline-block; flex:none}
+  .sw.avg{width:16px; height:0; border-top:2.5px solid var(--mint); border-radius:2px}
+  .sw.rec{width:16px; height:0; border-top:2px solid var(--ink)}
+  .sw.gap{width:14px; height:10px; border-radius:3px; background:rgba(217,164,65,.35)}
+  .hint{margin:6px 6px 0; font-size:11.5px; color:var(--ink-faint)}
+
+  /* ---- intertitre + sélecteur d'années ---- */
+  .pick{margin:20px 2px 0}
+  .pick h2{margin:0 0 3px; font-family:'Oswald',sans-serif; font-weight:600; font-size:20px; letter-spacing:.01em}
+  .pick p{margin:0; font-size:13px; line-height:1.45; color:var(--ink-dim)}
+  .rail{position:sticky; top:0; z-index:5; margin:4px -14px 12px; padding:10px 14px; background:linear-gradient(180deg, rgba(10,18,15,.96), rgba(10,18,15,.86) 70%, rgba(10,18,15,0)); backdrop-filter:blur(6px)}
+  .rail-row{display:flex; align-items:center; gap:4px}
+  .rail-arrow{flex:none; width:26px; height:26px; border-radius:50%; border:1px solid var(--hair); background:transparent; color:var(--ink-faint); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:15px; line-height:1; padding:0 0 2px; transition:color .2s, border-color .2s; -webkit-tap-highlight-color:transparent}
+  .rail-arrow:hover{color:var(--ink); border-color:var(--hair-strong)}
+  .rail-track{display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; -ms-overflow-style:none; padding-bottom:2px}
+  .rail-track::-webkit-scrollbar{display:none}
+  .year-btn{flex:none; font-family:'Oswald',sans-serif; font-weight:500; font-size:15px; color:var(--ink-faint); background:transparent; border:1px solid var(--hair); border-radius:999px; padding:8px 15px; cursor:pointer; transition:color .25s, border-color .25s, background .25s; -webkit-tap-highlight-color:transparent}
+  .year-btn:hover{color:var(--ink)}
+  .year-btn.active{color:#141b10; background:var(--gold); border-color:var(--gold)}
+  button:focus-visible{outline:2px solid var(--mint); outline-offset:2px}
+
+  /* ---- chiffres clés de l'année ---- */
+  .stats{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0 0 18px}
+  .stat{padding:10px 10px 11px; min-width:0}
+  .stat .k{font-size:10.5px; color:var(--ink-faint); line-height:1.25}
+  .stat .v{font-family:'Oswald',sans-serif; font-weight:600; font-size:clamp(20px,6vw,27px); line-height:1.1; margin:5px 0 4px; white-space:nowrap}
+  .stat .v small{font-size:.52em; font-weight:500; color:var(--ink-dim); margin-left:3px}
+  .stat .s{font-size:11px; color:var(--ink-dim); line-height:1.3; overflow-wrap:anywhere}
+  .stat.avg .v{color:var(--mint)}
+  .stat.rec .v{color:var(--gold)}
+
+  /* ---- top 10 ---- */
+  .ctx{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:0 2px 8px}
+  .ctx h2{margin:0; font-family:'Oswald',sans-serif; font-weight:500; font-size:18px; color:var(--ink-dim)}
+  .ctx h2 b{color:var(--ink); font-weight:600}
+  .ctx span{font-size:11.5px; color:var(--ink-faint)}
+  .tlegend{display:flex; flex-wrap:wrap; gap:5px 13px; margin:0 2px 12px; font-size:11.5px; color:var(--ink-faint)}
+  .tlegend span{display:inline-flex; align-items:center; gap:6px}
+  .dot{width:8px; height:8px; border-radius:50%; display:inline-block}
+  .dot.attack{background:var(--attack)} .dot.mid{background:var(--mid)} .dot.def{background:var(--def)} .dot.gk{background:var(--gk)}
+  .k-new{width:14px; height:9px; border-radius:3px; background:var(--gold); display:inline-block}
+  .k-avg{width:2px; height:12px; border-radius:1px; background:var(--mint); display:inline-block}
+
+  .list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
+  .rest{margin-top:10px}
+  .row{background:linear-gradient(180deg,var(--surface-2),var(--surface)); border:1px solid var(--hair); border-radius:var(--radius); padding:12px 13px 12px; min-width:0}
+  .row.first{border-color:rgba(217,164,65,.4)}
+  /* nouvelle entrée dans le top 10 : mise en valeur forte */
+  .row.new{border-color:var(--gold); background:linear-gradient(180deg,rgba(217,164,65,.22),rgba(217,164,65,.07)); box-shadow:0 0 0 1px rgba(217,164,65,.5), 0 8px 22px rgba(217,164,65,.14)}
+  .row-top{display:flex; align-items:flex-start; gap:10px}
+  .rank{font-family:'Oswald',sans-serif; font-weight:600; font-size:19px; color:var(--ink-faint); width:22px; flex:none; line-height:1.3}
+  .row.r1 .rank,.row.r2 .rank,.row.r3 .rank,.row.new .rank{color:var(--gold)}
+  .row-main{flex:1; min-width:0}
+  .name-line{display:flex; align-items:center; gap:6px 7px; flex-wrap:wrap}
+  .name{font-family:'Oswald',sans-serif; font-weight:500; font-size:17px; letter-spacing:.01em; line-height:1.25}
+  .yeartag{font-size:11px; color:var(--ink-faint); border:1px solid var(--hair-strong); border-radius:5px; padding:1px 6px}
+  .yeartag.new{color:#141b10; background:var(--gold); border-color:var(--gold); font-weight:700}
+  .rectag{font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--gold); border:1px solid rgba(217,164,65,.55); border-radius:5px; padding:1px 6px}
+  .clubs{margin-top:6px; display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; font-size:12.5px; color:var(--ink-dim)}
+  .club{display:inline-flex; align-items:center; gap:5px; min-width:0}
+  .club.to{color:var(--ink); font-weight:600}
+  .arr{color:var(--ink-faint); font-size:12px}
+  .fee{text-align:right; flex:none; padding-left:6px}
+  .fee b{font-family:'Oswald',sans-serif; font-weight:600; font-size:20px; color:var(--gold); white-space:nowrap}
+  .fee span{display:block; font-size:10.5px; color:var(--ink-faint); margin-top:1px}
+  .bar-line{display:flex; align-items:center; gap:10px; margin-top:11px}
+  .bar-track{position:relative; flex:1; height:6px; border-radius:4px; background:rgba(243,241,231,.06)}
+  .bar-fill{display:block; height:100%; border-radius:4px}
+  .bar-fill.attack{background:linear-gradient(90deg,#b8492f,var(--attack))}
+  .bar-fill.mid{background:linear-gradient(90deg,#a97a2c,var(--gold))}
+  .bar-fill.def{background:linear-gradient(90deg,#33628f,var(--def))}
+  .bar-fill.gk{background:linear-gradient(90deg,#7952a0,var(--gk))}
+  .avgtick{position:absolute; top:-3px; bottom:-3px; width:2px; margin-left:-1px; border-radius:1px; background:var(--mint)}
+  .stay{flex:none; min-width:40px; text-align:right; font-size:11px; font-weight:600; color:var(--ink-dim); white-space:nowrap}
+  .stay.n{color:var(--gold); font-size:10px; letter-spacing:.05em; text-transform:uppercase}
+
+  .toggle{display:flex; align-items:center; justify-content:center; gap:9px; width:100%; margin-top:12px; padding:12px 14px; border:1px solid var(--hair-strong); border-radius:999px; background:transparent; font-size:13.5px; font-weight:600; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:border-color .2s}
+  .toggle:hover{border-color:var(--gold)}
+  .toggle b{color:var(--gold)}
+  .chev{width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg); margin-top:-3px}
+  .chev.up{transform:rotate(-135deg); margin-top:3px}
+
+  /* animation d'apparition (uniquement quand on change d'année en cliquant) */
+  .anim .row{opacity:0; transform:translateY(6px); animation:rise .4s ease forwards; animation-delay:calc(var(--i) * 30ms)}
+  .anim .bar-fill{transition:width .7s cubic-bezier(.2,.7,.2,1)}
+  @keyframes rise{to{opacity:1; transform:none}}
+  @media (prefers-reduced-motion:reduce){ .anim .row{animation:none; opacity:1; transform:none} .anim .bar-fill{transition:none} }
+
+  /* noms : prénom + nom en large, initiale + nom en étroit */
+  .ns{display:none}
+  @media (max-width:479px){ .nf{display:none} .ns{display:inline} }
+
+  /* écussons de clubs */
+  .cb{position:relative; display:inline-grid; place-items:center; flex:none; width:var(--w); height:var(--w); border-radius:50%; overflow:hidden; box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.18), 0 0 0 1.5px rgba(243,241,231,.2); font-weight:800; letter-spacing:-.03em; line-height:1; vertical-align:middle}
+  .cb i{font-style:normal}
+  .cb img{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#fff; padding:12%}
+
+  footer{margin-top:24px; padding-top:14px; border-top:1px solid var(--hair); font-size:11.5px; color:var(--ink-faint); line-height:1.6}
+
+  @media (max-width:400px){
+    .wrap{padding-left:12px; padding-right:12px}
+    .rail{margin-left:-12px; margin-right:-12px; padding-left:12px; padding-right:12px}
+    .row{padding:11px 11px 11px}
+    .name{font-size:16px}
+    .fee b{font-size:18px}
+    .clubs{font-size:12px}
+    .stat{padding:9px 8px 10px}
+  }
+</style>
+</head>
+<body>
+<main class="wrap" id="tc">
+
+  <header>
+    <h1>Transferts : le top 10 <em>s’envole</em></h1>
+    <p class="lede" id="lede"></p>
+  </header>
+
+  <section class="card chart-card" aria-label="Évolution de la moyenne du top 10 et du record de transfert">
+    <p class="dots-hint"><i class="rdot"></i><span id="dotsHint"></span></p>
+    <div id="chart"></div>
+    <ul class="legend" aria-hidden="true">
+      <li><i class="sw avg"></i>Moyenne du top 10</li>
+      <li><i class="sw rec"></i>Record de transfert</li>
+      <li><i class="sw gap"></i>Écart : les individualités</li>
+    </ul>
+    <p class="hint">Touchez ou glissez sur le graphique pour changer d’année.</p>
+  </section>
+
+  <section class="pick">
+    <h2>Explorer année par année</h2>
+    <p>Choisissez une année pour afficher le top 10 cumulé à cette date, avec sa moyenne et son record.</p>
+  </section>
+
+  <div class="rail" aria-label="Choix de l’année">
+    <div class="rail-row">
+      <button type="button" class="rail-arrow" id="railPrev" aria-label="Années précédentes">&#8249;</button>
+      <div class="rail-track" id="rail" role="group" aria-label="Années"></div>
+      <button type="button" class="rail-arrow" id="railNext" aria-label="Années suivantes">&#8250;</button>
+    </div>
+  </div>
+
+  <section class="stats" aria-live="polite">
+    <div class="card stat avg"><div class="k">Moyenne du top 10</div><div class="v" id="sAvgV"></div><div class="s" id="sAvgS"></div></div>
+    <div class="card stat rec"><div class="k">Record de transfert</div><div class="v" id="sRecV"></div><div class="s" id="sRecS"></div></div>
+    <div class="card stat"><div class="k">N°1 par rapport à la moyenne</div><div class="v" id="sGapV"></div><div class="s" id="sGapS"></div></div>
+  </section>
+
+  <div class="ctx">
+    <h2>Top 10 à date · <b id="ctxYear"></b></h2>
+    <span id="ctxSince"></span>
+  </div>
+  <div class="tlegend" aria-hidden="true">
+    <span><i class="dot attack"></i>Attaquant</span>
+    <span><i class="dot mid"></i>Milieu</span>
+    <span><i class="dot def"></i>Défenseur</span>
+    <span><i class="dot gk"></i>Gardien</span>
+    <span><i class="k-new"></i>Nouvelle entrée</span>
+    <span><i class="k-avg"></i>Moyenne</span>
+    <span>« 8 ans » : durée dans le top 10</span>
+  </div>
+  <ol class="list" id="list"></ol>
+  <div id="restWrap" hidden><ol class="list rest anim" id="listRest"></ol></div>
+  <button type="button" class="toggle" id="toggle" aria-expanded="false" aria-controls="restWrap"></button>
+
+  <footer>
+    Source : Transfermarkt · Wikipédia (« List of most expensive association football transfers ») · montants en millions d’euros, frais et bonus potentiels compris.
+  </footer>
+</main>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------------------------------------------------------------
+   DONNÉES
+   T    : un transfert par ligne
+          [joueur, année du transfert, M€, club de départ, club d'arrivée, poste]
+   SNAP : TOP 10 « à date » (clés "joueur|année"), pour chaque année où il change.
+          Les années sans ligne reprennent le dernier TOP 10 connu.
+   Pour mettre à jour : ajouter la ligne dans T, puis le nouveau TOP 10 dans SNAP.
+   Moyenne, records, durées et graphique se recalculent tout seuls.
+---------------------------------------------------------------- */
+var T = [
+ ["Alan Shearer",1996,18,"Blackburn Rovers","Newcastle United","A"],
+ ["Ronaldo Nazário",1996,15,"PSV Eindhoven","FC Barcelone","A"],
+ ["Enrico Chiesa",1996,13,"Sampdoria","Parma","A"],
+ ["Ariel Ortega",1996,11,"River Plate","Valence","M"],
+ ["Finidi George",1996,10,"Ajax","Real Betis","M"],
+ ["Fabrizio Ravanelli",1996,10,"Juventus","Middlesbrough","A"],
+ ["Vincent Candela",1996,10,"Guingamp","AS Roma","D"],
+ ["Clarence Seedorf",1996,9,"Sampdoria","Real Madrid","M"],
+ ["Predrag Mijatović",1996,9,"Valence","Real Madrid","A"],
+ ["Zé Roberto",1996,9,"Portuguesa","Real Madrid","D"],
+ ["Ronaldo Nazário",1997,27,"FC Barcelone","Inter Milan","A"],
+ ["Sonny Anderson",1997,26,"Monaco","FC Barcelone","A"],
+ ["Rivaldo",1997,24,"Deportivo","FC Barcelone","A"],
+ ["Christian Vieri",1997,18,"Juventus","Atlético Madrid","A"],
+ ["Rade Bogdanović",1997,17,"JEF United","Atlético Madrid","A"],
+ ["Juninho Paulista",1997,14,"Middlesbrough","Atlético Madrid","M"],
+ ["Christian Karembeu",1997,13,"Sampdoria","Real Madrid","M"],
+ ["Denilson",1998,30,"São Paulo","Real Betis","A"],
+ ["Christian Vieri",1998,28,"Atlético Madrid","Lazio","A"],
+ ["Nicola Ventola",1998,21,"Bari","Inter Milan","A"],
+ ["Dwight Yorke",1998,19,"Aston Villa","Manchester United","A"],
+ ["Juan Sebastián Verón",1998,18,"Sampdoria","Parma","M"],
+ ["Christian Vieri",1999,47,"Lazio","Inter Milan","A"],
+ ["Nicolas Anelka",1999,35,"Arsenal","Real Madrid","A"],
+ ["Juan Sebastián Verón",1999,30,"Parma","Lazio","M"],
+ ["Márcio Amoroso",1999,28,"Udinese","Parma","A"],
+ ["Vincenzo Montella",1999,26,"Sampdoria","AS Roma","A"],
+ ["Clarence Seedorf",1999,24,"Real Madrid","Inter Milan","M"],
+ ["Luís Figo",2000,60,"FC Barcelone","Real Madrid","M"],
+ ["Hernán Crespo",2000,57,"Parma","Lazio","A"],
+ ["Gabriel Batistuta",2000,36,"Fiorentina","AS Roma","A"],
+ ["Nicolas Anelka",2000,35,"Real Madrid","PSG","A"],
+ ["Marc Overmars",2000,29,"Arsenal","FC Barcelone","A"],
+ ["Zinédine Zidane",2001,78,"Juventus","Real Madrid","M"],
+ ["Gianluigi Buffon",2001,53,"Parma","Juventus","G"],
+ ["Gaizka Mendieta",2001,48,"Valence","Lazio","M"],
+ ["Pavel Nedvěd",2001,45,"Lazio","Juventus","M"],
+ ["Juan Sebastián Verón",2001,43,"Lazio","Manchester United","M"],
+ ["Rui Costa",2001,41,"Fiorentina","AC Milan","M"],
+ ["Filippo Inzaghi",2001,36,"Juventus","AC Milan","A"],
+ ["Rio Ferdinand",2002,46,"Leeds United","Manchester United","D"],
+ ["Ronaldo Nazário",2002,45,"Inter Milan","Real Madrid","A"],
+ ["Andriy Shevchenko",2006,44,"AC Milan","Chelsea","A"],
+ ["Cristiano Ronaldo",2009,94,"Manchester United","Real Madrid","A"],
+ ["Zlatan Ibrahimović",2009,70,"Inter Milan","FC Barcelone","A"],
+ ["Kaká",2009,67,"AC Milan","Real Madrid","M"],
+ ["Fernando Torres",2011,59,"Liverpool","Chelsea","A"],
+ ["Gareth Bale",2013,101,"Tottenham","Real Madrid","A"],
+ ["Neymar Jr",2013,88,"Santos","FC Barcelone","A"],
+ ["Edinson Cavani",2013,65,"Naples","PSG","A"],
+ ["Luis Suárez",2014,82,"Liverpool","FC Barcelone","A"],
+ ["Ángel Di María",2014,75,"Real Madrid","Manchester United","A"],
+ ["James Rodríguez",2014,75,"Monaco","Real Madrid","M"],
+ ["Kevin De Bruyne",2015,76,"Wolfsburg","Manchester City","M"],
+ ["Paul Pogba",2016,105,"Juventus","Manchester United","M"],
+ ["Gonzalo Higuaín",2016,90,"Naples","Juventus","A"],
+ ["Neymar Jr",2017,222,"FC Barcelone","PSG","A"],
+ ["Ousmane Dembélé",2017,148,"Borussia Dortmund","FC Barcelone","A"],
+ ["Philippe Coutinho",2017,135,"Liverpool","FC Barcelone","M"],
+ ["Romelu Lukaku",2017,85,"Everton","Manchester United","A"],
+ ["Kylian Mbappé",2018,180,"Monaco","PSG","A"],
+ ["Cristiano Ronaldo",2018,117,"Real Madrid","Juventus","A"],
+ ["João Félix",2019,127,"Benfica","Atlético Madrid","A"],
+ ["Eden Hazard",2019,121,"Chelsea","Real Madrid","A"],
+ ["Antoine Griezmann",2019,120,"Atlético Madrid","FC Barcelone","A"],
+ ["Jack Grealish",2021,118,"Aston Villa","Manchester City","M"],
+ ["Romelu Lukaku",2021,113,"Inter Milan","Chelsea","A"],
+ ["Jude Bellingham",2023,127,"Borussia Dortmund","Real Madrid","M"],
+ ["Enzo Fernández",2023,121,"Benfica","Chelsea","M"],
+ ["Alexander Isak",2025,145,"Newcastle United","Liverpool","A"],
+ ["Florian Wirtz",2025,125,"Bayer Leverkusen","Liverpool","M"],
+ ["Enzo Fernández",2026,145,"Chelsea","Manchester City","M"],
+ ["Morgan Rogers",2026,138,"Aston Villa","Chelsea","M"],
+ ["Elliot Anderson",2026,135,"Nottingham Forest","Manchester City","M"]
+];
+
+var SNAP = {
+ "1996":["Alan Shearer|1996","Ronaldo Nazário|1996","Enrico Chiesa|1996","Ariel Ortega|1996","Finidi George|1996","Fabrizio Ravanelli|1996","Vincent Candela|1996","Clarence Seedorf|1996","Predrag Mijatović|1996","Zé Roberto|1996"],
+ "1997":["Ronaldo Nazário|1997","Sonny Anderson|1997","Rivaldo|1997","Alan Shearer|1996","Christian Vieri|1997","Rade Bogdanović|1997","Ronaldo Nazário|1996","Juninho Paulista|1997","Christian Karembeu|1997","Enrico Chiesa|1996"],
+ "1998":["Denilson|1998","Christian Vieri|1998","Ronaldo Nazário|1997","Sonny Anderson|1997","Rivaldo|1997","Nicola Ventola|1998","Dwight Yorke|1998","Alan Shearer|1996","Christian Vieri|1997","Juan Sebastián Verón|1998"],
+ "1999":["Christian Vieri|1999","Nicolas Anelka|1999","Denilson|1998","Juan Sebastián Verón|1999","Christian Vieri|1998","Márcio Amoroso|1999","Ronaldo Nazário|1997","Sonny Anderson|1997","Vincenzo Montella|1999","Clarence Seedorf|1999"],
+ "2000":["Luís Figo|2000","Hernán Crespo|2000","Christian Vieri|1999","Gabriel Batistuta|2000","Nicolas Anelka|1999","Nicolas Anelka|2000","Denilson|1998","Juan Sebastián Verón|1999","Marc Overmars|2000","Christian Vieri|1998"],
+ "2001":["Zinédine Zidane|2001","Luís Figo|2000","Hernán Crespo|2000","Gianluigi Buffon|2001","Gaizka Mendieta|2001","Christian Vieri|1999","Pavel Nedvěd|2001","Juan Sebastián Verón|2001","Rui Costa|2001","Filippo Inzaghi|2001"],
+ "2002":["Zinédine Zidane|2001","Luís Figo|2000","Hernán Crespo|2000","Gianluigi Buffon|2001","Gaizka Mendieta|2001","Christian Vieri|1999","Rio Ferdinand|2002","Pavel Nedvěd|2001","Ronaldo Nazário|2002","Juan Sebastián Verón|2001"],
+ "2006":["Zinédine Zidane|2001","Luís Figo|2000","Hernán Crespo|2000","Gianluigi Buffon|2001","Gaizka Mendieta|2001","Christian Vieri|1999","Rio Ferdinand|2002","Pavel Nedvěd|2001","Ronaldo Nazário|2002","Andriy Shevchenko|2006"],
+ "2009":["Cristiano Ronaldo|2009","Zinédine Zidane|2001","Zlatan Ibrahimović|2009","Kaká|2009","Luís Figo|2000","Hernán Crespo|2000","Gianluigi Buffon|2001","Gaizka Mendieta|2001","Christian Vieri|1999","Rio Ferdinand|2002"],
+ "2011":["Cristiano Ronaldo|2009","Zinédine Zidane|2001","Zlatan Ibrahimović|2009","Kaká|2009","Luís Figo|2000","Fernando Torres|2011","Hernán Crespo|2000","Gianluigi Buffon|2001","Gaizka Mendieta|2001","Christian Vieri|1999"],
+ "2013":["Gareth Bale|2013","Cristiano Ronaldo|2009","Neymar Jr|2013","Zinédine Zidane|2001","Zlatan Ibrahimović|2009","Kaká|2009","Edinson Cavani|2013","Luís Figo|2000","Fernando Torres|2011","Hernán Crespo|2000"],
+ "2014":["Gareth Bale|2013","Cristiano Ronaldo|2009","Neymar Jr|2013","Luis Suárez|2014","Zinédine Zidane|2001","Ángel Di María|2014","James Rodríguez|2014","Zlatan Ibrahimović|2009","Kaká|2009","Edinson Cavani|2013"],
+ "2015":["Gareth Bale|2013","Cristiano Ronaldo|2009","Neymar Jr|2013","Luis Suárez|2014","Zinédine Zidane|2001","Kevin De Bruyne|2015","Ángel Di María|2014","James Rodríguez|2014","Zlatan Ibrahimović|2009","Kaká|2009"],
+ "2016":["Paul Pogba|2016","Gareth Bale|2013","Cristiano Ronaldo|2009","Gonzalo Higuaín|2016","Neymar Jr|2013","Luis Suárez|2014","Zinédine Zidane|2001","Kevin De Bruyne|2015","Ángel Di María|2014","James Rodríguez|2014"],
+ "2017":["Neymar Jr|2017","Ousmane Dembélé|2017","Philippe Coutinho|2017","Paul Pogba|2016","Gareth Bale|2013","Cristiano Ronaldo|2009","Gonzalo Higuaín|2016","Neymar Jr|2013","Romelu Lukaku|2017","Luis Suárez|2014"],
+ "2018":["Neymar Jr|2017","Kylian Mbappé|2018","Ousmane Dembélé|2017","Philippe Coutinho|2017","Cristiano Ronaldo|2018","Paul Pogba|2016","Gareth Bale|2013","Cristiano Ronaldo|2009","Gonzalo Higuaín|2016","Neymar Jr|2013"],
+ "2019":["Neymar Jr|2017","Kylian Mbappé|2018","Ousmane Dembélé|2017","Philippe Coutinho|2017","João Félix|2019","Eden Hazard|2019","Antoine Griezmann|2019","Cristiano Ronaldo|2018","Paul Pogba|2016","Gareth Bale|2013"],
+ "2021":["Neymar Jr|2017","Kylian Mbappé|2018","Ousmane Dembélé|2017","Philippe Coutinho|2017","João Félix|2019","Eden Hazard|2019","Antoine Griezmann|2019","Jack Grealish|2021","Cristiano Ronaldo|2018","Romelu Lukaku|2021"],
+ "2023":["Neymar Jr|2017","Kylian Mbappé|2018","Ousmane Dembélé|2017","Philippe Coutinho|2017","Jude Bellingham|2023","João Félix|2019","Enzo Fernández|2023","Eden Hazard|2019","Antoine Griezmann|2019","Jack Grealish|2021"],
+ "2025":["Neymar Jr|2017","Kylian Mbappé|2018","Ousmane Dembélé|2017","Alexander Isak|2025","Philippe Coutinho|2017","Jude Bellingham|2023","João Félix|2019","Florian Wirtz|2025","Enzo Fernández|2023","Eden Hazard|2019"],
+ "2026":["Neymar Jr|2017","Kylian Mbappé|2018","Ousmane Dembélé|2017","Alexander Isak|2025","Enzo Fernández|2026","Morgan Rogers|2026","Elliot Anderson|2026","Philippe Coutinho|2017","Jude Bellingham|2023","João Félix|2019"]
+};
+
+/* Clubs : [couleur de fond, couleur du texte, sigle].
+   Pour afficher les vrais logos : LOGOS = {"PSG":"https://.../psg.png"} (le sigle reste en secours). */
+var LOGOS = {};
+var CLUBS = {
+ "Blackburn Rovers":["#009ee0","#fff","BRFC"],
+ "Newcastle United":["#241f20","#fff","NUFC"],
+ "PSV Eindhoven":["#e2001a","#fff","PSV"],
+ "FC Barcelone":["#a50044","#edbb00","FCB"],
+ "Sampdoria":["#0b5ba8","#fff","SAM"],
+ "Parma":["#f2c500","#1b3b8a","PAR"],
+ "River Plate":["#e30613","#fff","CARP"],
+ "Valence":["#f58220","#111","VAL"],
+ "Ajax":["#d2122e","#fff","AJX"],
+ "Real Betis":["#0bb363","#fff","RBB"],
+ "Juventus":["#111","#fff","JUV"],
+ "Middlesbrough":["#e11a22","#fff","MFC"],
+ "Guingamp":["#e2001a","#111","EAG"],
+ "AS Roma":["#8e1f2f","#f0bc42","ROM"],
+ "Real Madrid":["#f4f4f4","#1a2a6c","RMA"],
+ "Portuguesa":["#d4001f","#006a3b","POR"],
+ "Monaco":["#e2001a","#fff","ASM"],
+ "Deportivo":["#0a4a9c","#fff","RCD"],
+ "Atlético Madrid":["#cb3524","#fff","ATM"],
+ "JEF United":["#ffd400","#1d4d9f","JEF"],
+ "Inter Milan":["#0a2e6e","#fff","INT"],
+ "Lazio":["#87d8f7","#0a2e6e","SSL"],
+ "São Paulo":["#e30613","#fff","SPFC"],
+ "Bari":["#e2001a","#fff","BAR"],
+ "Aston Villa":["#670e36","#95bfe5","AVL"],
+ "Manchester United":["#da291c","#fff","MUFC"],
+ "Arsenal":["#ef0107","#fff","ARS"],
+ "Udinese":["#222","#fff","UDI"],
+ "Fiorentina":["#5b2d8e","#fff","FIO"],
+ "AC Milan":["#fb090b","#111","ACM"],
+ "PSG":["#004170","#e2001a","PSG"],
+ "Leeds United":["#f4f4f4","#1d428a","LUFC"],
+ "Chelsea":["#034694","#fff","CFC"],
+ "Liverpool":["#c8102e","#fff","LFC"],
+ "Tottenham":["#132257","#fff","THFC"],
+ "Santos":["#f4f4f4","#111","SFC"],
+ "Naples":["#12a0d7","#fff","NAP"],
+ "Wolfsburg":["#65b32e","#fff","WOB"],
+ "Manchester City":["#6cabdd","#fff","MCFC"],
+ "Everton":["#003399","#fff","EFC"],
+ "Borussia Dortmund":["#fde100","#111","BVB"],
+ "Benfica":["#e30613","#fff","SLB"],
+ "Bayer Leverkusen":["#e32221","#111","B04"],
+ "Nottingham Forest":["#dd0000","#fff","NFFC"]
+};
+var SHORT = {"Blackburn Rovers":"Blackburn","Newcastle United":"Newcastle","PSV Eindhoven":"PSV","FC Barcelone":"Barça","Real Betis":"Betis","Middlesbrough":"Boro","AS Roma":"Roma","Real Madrid":"Real","Inter Milan":"Inter","Manchester United":"Man Utd","AC Milan":"Milan","Leeds United":"Leeds","Manchester City":"Man City","Borussia Dortmund":"Dortmund","Atlético Madrid":"Atlético","Aston Villa":"Villa","Nottingham Forest":"Forest","Juventus":"Juve","Bayer Leverkusen":"Leverkusen"};
+var POS = {A:"Attaquant", M:"Milieu", D:"Défenseur", G:"Gardien"};
+var POSCLASS = {A:"attack", M:"mid", D:"def", G:"gk"};
+
+/* Noms abrégés (affichés sous 480 px) : « Z. Zidane ». Exceptions ci-dessous. */
+var SHORTNAME = {"Ronaldo Nazário":"Ronaldo","Cristiano Ronaldo":"C. Ronaldo","Neymar Jr":"Neymar Jr","Rivaldo":"Rivaldo","Denilson":"Denilson","Kaká":"Kaká","Zé Roberto":"Zé Roberto","Rui Costa":"Rui Costa","João Félix":"João Félix","Juninho Paulista":"Juninho"};
+var PART = {"De":1,"Di":1,"Da":1,"Van":1};
+
+/* Étiquettes du graphique : [record, nom court], par ordre d'importance.
+   Sur mobile, seuls les 5 premiers qui trouvent leur place sont affichés. */
+var LBL = [["Neymar Jr|2017","Neymar"],["Zinédine Zidane|2001","Zidane"],["Cristiano Ronaldo|2009","C. Ronaldo"],["Gareth Bale|2013","Bale"],["Paul Pogba|2016","Pogba"],["Alan Shearer|1996","Shearer"],["Luís Figo|2000","Figo"],["Ronaldo Nazário|1997","Ronaldo"],["Christian Vieri|1999","Vieri"],["Denilson|1998","Denilson"]];
+
+/* --------------------------------------------------------------- */
+var MIN = 1996, MAX = 2026, YMAX = 240, NB = "\u00a0", NS = "http://www.w3.org/2000/svg", VISIBLE = 3;
+var $ = function(id){ return document.getElementById(id); };
+var wrap = $("tc"), host = $("chart"), rail = $("rail"), listEl = $("list"), restEl = $("listRest"), restWrap = $("restWrap"), toggle = $("toggle");
+
+/* --- transferts, TOP 10, moyenne, record et durée de présence --- */
+var U = T.map(function(t){ return {name:t[0], year:t[1], amt:t[2], from:t[3], to:t[4], pos:t[5], key:t[0]+"|"+t[1]}; });
+var byKey = {}; U.forEach(function(u){ byKey[u.key] = u; });
+var GMAX = Math.max.apply(null, U.map(function(u){ return u.amt; }));
+var SNAPYEARS = Object.keys(SNAP).map(Number).sort(function(a,b){ return a-b; });
+var YEARS = [], TOP = {}, AVG = {}, REC = {}, ENTRY = {};
+for(var y = MIN; y <= MAX; y++){
+  var p = SNAPYEARS[0]; SNAPYEARS.forEach(function(s){ if(s <= y) p = s; });
+  var list = SNAP[p].map(function(k){ return byKey[k]; });
+  YEARS.push(y); TOP[y] = list;
+  AVG[y] = list.reduce(function(a,u){ return a + u.amt; }, 0) / list.length;
+  REC[y] = list[0].amt;
+  list.forEach(function(u){ if(ENTRY[u.key] === undefined) ENTRY[u.key] = y; });   /* année d'entrée dans le top 10 */
+}
+/* records successifs : changement de n°1 */
+var R = [], prev = null;
+YEARS.forEach(function(y){ var u = TOP[y][0]; if(u.key !== prev){ R.push({u:u, from:y}); prev = u.key; } });
+function holderIdx(y){ var k = 0; R.forEach(function(r,i){ if(r.from <= y) k = i; }); return k; }
+
+function shortName(n){
+  if(SHORTNAME[n]) return SHORTNAME[n];
+  var w = n.split(" "); if(w.length < 2) return n;
+  var s = w.length - 1; for(var i=1;i<w.length;i++){ if(PART[w[i]]){ s = i; break; } }
+  return w.slice(0,s).map(function(x){ return x.charAt(0) + "."; }).join(" ") + " " + w.slice(s).join(" ");
+}
+function nameHTML(n){ var s = shortName(n); return s === n ? n : '<span class="nf">' + n + '</span><span class="ns">' + s + '</span>'; }
+function fmt(n){ return n + NB + "M€"; }
+function ratio(n){ return n >= 10 ? String(Math.round(n)) : (Math.round(n*10)/10).toLocaleString("fr-FR"); }
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+/* --- textes calculés --- */
+$("lede").textContent = "Top 10 cumulé des transferts les plus chers depuis " + MIN + ".";
+$("ctxSince").textContent = "cumul depuis " + MIN;
+$("dotsHint").innerHTML = (window.matchMedia && matchMedia("(hover: none)").matches)
+  ? "<b>Records de transfert</b> : touchez un point pour voir le joueur et le prix, et ouvrir le top 10 de l’année."
+  : "<b>Records de transfert</b> : survolez un point pour voir le prix, cliquez pour ouvrir le top 10 de l’année.";
+
+/* --- écusson de club --- */
+function crest(club, size){
+  var c = CLUBS[club] || ["#9aa3b2", "#fff", club.slice(0,3).toUpperCase()];
+  var len = c[2].length, fs = Math.round(size * (len <= 2 ? .4 : len === 3 ? .31 : .26) * 10) / 10;
+  var img = LOGOS[club] ? '<img src="' + LOGOS[club] + '" alt="" loading="lazy" onerror="this.remove()">' : "";
+  return '<span class="cb" role="img" aria-label="' + club + '" title="' + club + '" style="--w:' + size + 'px;background:' + c[0] + ';color:' + c[1] + ';font-size:' + fs + 'px"><i>' + c[2] + '</i>' + img + '</span>';
+}
+function clubTag(n, cls){ return '<span class="club' + (cls ? " " + cls : "") + '">' + crest(n, 20) + '<span>' + (SHORT[n] || n) + '</span></span>'; }
+
+/* ===================== ÉTAT ET MISE À JOUR ===================== */
+var year = MAX, expanded = false, geo = null, ui = {};
+
+function setYear(y, anim){
+  y = clamp(y, MIN, MAX);
+  if(y === year) return;
+  year = y; expanded = false;          /* à chaque nouvelle année : top 3 seulement */
+  paint(anim);
+}
+
+/* sélecteur d'années */
+YEARS.forEach(function(y){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "year-btn"; b.textContent = y; b.setAttribute("data-y", y);
+  b.addEventListener("click", function(){ setYear(y, true); });
+  rail.appendChild(b);
+});
+$("railPrev").addEventListener("click", function(){ rail.scrollBy({left:-160, behavior:"smooth"}); });
+$("railNext").addEventListener("click", function(){ rail.scrollBy({left:160, behavior:"smooth"}); });
+
+function updateRail(anim){
+  Array.prototype.forEach.call(rail.children, function(b){
+    var on = Number(b.getAttribute("data-y")) === year;
+    b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  var a = rail.querySelector(".active");
+  if(a){ /* centre le bouton dans le sélecteur, sans jamais faire défiler la page */
+    var tr = rail.getBoundingClientRect(), br = a.getBoundingClientRect();
+    rail.scrollTo({left: rail.scrollLeft + (br.left - tr.left) - (tr.width - br.width) / 2, behavior: anim ? "smooth" : "auto"});
+  }
+}
+
+function updateStats(){
+  var a = AVG[year], r = REC[year], h = R[holderIdx(year)];
+  $("sAvgV").innerHTML = Math.round(a) + "<small>M€</small>";
+  $("sAvgS").textContent = year === MIN ? "point de départ du graphique" : "×" + ratio(a / AVG[MIN]) + " depuis " + MIN;
+  $("sRecV").innerHTML = r + "<small>M€</small>";
+  $("sRecS").innerHTML = nameHTML(h.u.name) + " · record depuis " + h.from;
+  $("sGapV").textContent = "×" + ratio(r / a);
+  $("sGapS").textContent = "+" + Math.round(r - a) + NB + "M€ au-dessus de la moyenne";
+  $("ctxYear").textContent = year;
+}
+
+function rowHTML(u, i, order, startZero){
+  var isNew = ENTRY[u.key] === year, n = year - ENTRY[u.key] + 1;
+  var w = Math.max(1.5, u.amt / GMAX * 100).toFixed(1), avgPct = (AVG[year] / GMAX * 100).toFixed(1);
+  return '<li class="row r' + (i+1) + (i === 0 ? " first" : "") + (isNew ? " new" : "") + '" style="--i:' + order + '">' +
+    '<div class="row-top"><div class="rank">' + (i+1) + '</div>' +
+    '<div class="row-main"><div class="name-line"><span class="name">' + nameHTML(u.name) + '</span>' +
+    '<span class="yeartag' + (isNew ? " new" : "") + '">' + (isNew ? "&#9650; " : "") + u.year + '</span>' +
+    (i === 0 ? '<span class="rectag">Record</span>' : '') + '</div>' +
+    '<div class="clubs">' + clubTag(u.from) + '<span class="arr">&#8594;</span>' + clubTag(u.to, "to") + '</div></div>' +
+    '<div class="fee"><b>' + u.amt + '</b><span>M&euro;</span></div></div>' +
+    '<div class="bar-line"><div class="bar-track" title="' + POS[u.pos] + '"><i class="bar-fill ' + POSCLASS[u.pos] + '" style="width:' + (startZero ? 0 : w) + '%" data-w="' + w + '"></i>' +
+    '<i class="avgtick" style="left:' + avgPct + '%"></i></div>' +
+    (isNew ? '<span class="stay n">Nouveau</span>' : '<span class="stay" title="' + n + ' ans dans le top 10">' + n + ' ans</span>') + '</div></li>';
+}
+
+function updateList(anim){
+  var rows = TOP[year];
+  listEl.className = "list" + (anim ? " anim" : "");
+  listEl.innerHTML = rows.slice(0, VISIBLE).map(function(u,i){ return rowHTML(u, i, i, anim); }).join("");
+  restEl.innerHTML = rows.slice(VISIBLE).map(function(u,i){ return rowHTML(u, i + VISIBLE, i, false); }).join("");
+  if(anim){
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      Array.prototype.forEach.call(listEl.querySelectorAll(".bar-fill"), function(b){ b.style.width = b.getAttribute("data-w") + "%"; });
+    }); });
+  }
+  renderToggle();
+}
+
+function renderToggle(){
+  restWrap.hidden = !expanded;
+  var hiddenNew = TOP[year].slice(VISIBLE).filter(function(u){ return ENTRY[u.key] === year; }).length;
+  toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+  toggle.innerHTML = expanded
+    ? 'Réduire le classement <i class="chev up"></i>'
+    : 'Voir le reste du classement' + (hiddenNew ? ' · <b>' + hiddenNew + ' nouveau' + (hiddenNew > 1 ? 'x' : '') + '</b>' : '') + ' <i class="chev"></i>';
+}
+toggle.addEventListener("click", function(){ expanded = !expanded; renderToggle(); });
+
+function updateMarker(){
+  if(!geo) return;
+  var x = geo.X(year), cx = clamp(x, 23, geo.W - 23);
+  ui.line.setAttribute("x1", x); ui.line.setAttribute("x2", x);
+  ui.avg.setAttribute("cx", x); ui.avg.setAttribute("cy", geo.Y(AVG[year]));
+  ui.rec.setAttribute("cx", x); ui.rec.setAttribute("cy", geo.Y(REC[year]));
+  ui.ticks.forEach(function(k){ k.el.style.visibility = Math.abs(k.x - cx) < 36 ? "hidden" : "visible"; });
+  ui.pill.setAttribute("x", cx - 22); ui.ytxt.setAttribute("x", cx); ui.ytxt.textContent = year;
+  geo.svg.setAttribute("aria-label", "Graphique : moyenne du top 10 et record de transfert, de " + MIN + " à " + MAX + ". En " + year +
+    " : moyenne " + Math.round(AVG[year]) + " millions d'euros, record " + REC[year] + " millions. Flèches gauche et droite pour changer d'année.");
+}
+
+function postHeight(){
+  try{ if(window.parent !== window) window.parent.postMessage({type:"transferts-height", height:Math.ceil(wrap.getBoundingClientRect().height)}, "*"); }catch(e){}
+}
+
+function paint(anim){ updateMarker(); updateRail(anim); updateStats(); updateList(anim); }
+
+/* ===================== GRAPHIQUE ===================== */
+function mk(tag, attrs, parent){
+  var e = document.createElementNS(NS, tag);
+  for(var a in attrs) e.setAttribute(a, attrs[a]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+
+/* courbe lisse passant par tous les points, sans dépassement (spline monotone) */
+function smooth(P){
+  var n = P.length, dx = [], m = [], t = [], i;
+  for(i=0;i<n-1;i++){ dx[i] = P[i+1][0]-P[i][0]; m[i] = (P[i+1][1]-P[i][1]) / dx[i]; }
+  t[0] = m[0]; t[n-1] = m[n-2];
+  for(i=1;i<n-1;i++) t[i] = (m[i-1]*m[i] <= 0) ? 0 : (m[i-1]+m[i]) / 2;
+  for(i=0;i<n-1;i++){
+    if(m[i] === 0){ t[i] = t[i+1] = 0; continue; }
+    var a = t[i]/m[i], b = t[i+1]/m[i], s = a*a + b*b;
+    if(s > 9){ var k = 3/Math.sqrt(s); t[i] = k*a*m[i]; t[i+1] = k*b*m[i]; }
+  }
+  var d = "M" + P[0][0].toFixed(1) + " " + P[0][1].toFixed(1), poly = [P[0]];
+  for(i=0;i<n-1;i++){
+    var x0 = P[i][0], y0 = P[i][1], x1 = P[i+1][0], y1 = P[i+1][1], h = dx[i]/3;
+    var c1 = [x0+h, y0+t[i]*h], c2 = [x1-h, y1-t[i+1]*h];
+    d += "C" + c1[0].toFixed(1) + " " + c1[1].toFixed(1) + " " + c2[0].toFixed(1) + " " + c2[1].toFixed(1) + " " + x1.toFixed(1) + " " + y1.toFixed(1);
+    for(var j=1;j<=6;j++){
+      var u = j/6, v = 1-u;
+      poly.push([v*v*v*x0 + 3*v*v*u*c1[0] + 3*v*u*u*c2[0] + u*u*u*x1, v*v*v*y0 + 3*v*v*u*c1[1] + 3*v*u*u*c2[1] + u*u*u*y1]);
+    }
+  }
+  return {d:d, poly:poly};
+}
+
+function render(){
+  var W = Math.max(280, Math.floor(host.clientWidth));
+  var H = Math.round(clamp(W * 0.5, 190, 260));          /* graphique bas : peu de scroll */
+  var ml = 36, mr = 16, mt = 14, mb = 28, pw = W - ml - mr, ph = H - mt - mb;
+  var desktop = W >= 460;
+  function X(y){ return ml + (y - MIN) / (MAX - MIN) * pw; }
+  function Y(v){ return mt + (1 - v / YMAX) * ph; }
+
+  host.innerHTML = "";
+  var svg = mk("svg", {viewBox:"0 0 " + W + " " + H, role:"img", tabindex:"0"}, host);
+
+  /* grille + axes */
+  [0,50,100,150,200].forEach(function(v){
+    mk("line", {x1:ml, x2:W-mr, y1:Y(v), y2:Y(v), "class": v === 0 ? "g-base" : "g-grid"}, svg);
+    var t = mk("text", {x:ml-6, y:Y(v)+4.5, "text-anchor":"end", "class":"g-axis"}, svg); t.textContent = v;
+  });
+  var u0 = mk("text", {x:ml-6, y:mt+1, "text-anchor":"end", "class":"g-axis"}, svg); u0.textContent = "M€";
+  ui.ticks = [];
+  (W < 400 ? [1996,2006,2016,2026] : [1996,2001,2006,2011,2016,2021,2026]).forEach(function(y){
+    mk("line", {x1:X(y), x2:X(y), y1:Y(0), y2:Y(0)+4, "class":"g-base"}, svg);
+    var t = mk("text", {x:X(y), y:H-8, "text-anchor":"middle", "class":"g-axis"}, svg); t.textContent = y;
+    ui.ticks.push({el:t, x:X(y)});
+  });
+
+  /* deux séries échantillonnées à la même cadence (1 point par an) :
+     la moyenne ne peut donc jamais passer au-dessus du record */
+  var recPts = YEARS.map(function(y){ return [X(y), Y(REC[y])]; });
+  var avgPts = YEARS.map(function(y){ return [X(y), Y(AVG[y])]; });
+  var curve = smooth(avgPts);
+  function pts(a){ return a.map(function(p,i){ return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(""); }
+
+  /* écart entre record et moyenne (= les individualités), puis zone sous la moyenne */
+  var back = curve.poly.slice().reverse().map(function(p){ return "L" + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("");
+  mk("path", {d: pts(recPts) + back + "Z", "class":"gap-fill"}, svg);
+  mk("path", {d: curve.d + "L" + X(MAX).toFixed(1) + " " + Y(0) + "L" + X(MIN).toFixed(1) + " " + Y(0) + "Z", "class":"a-fill"}, svg);
+  mk("path", {d: pts(recPts), "class":"l-rec"}, svg);
+  mk("path", {d: curve.d, "class":"l-avg"}, svg);
+
+  /* points des records */
+  ui.dots = R.map(function(r){ r.px = X(r.from); r.py = Y(r.u.amt); return mk("circle", {cx:r.px, cy:r.py, r:5, "class":"d-rec"}, svg); });
+
+  /* repère de l'année sélectionnée */
+  ui.line = mk("line", {x1:0, x2:0, y1:mt, y2:Y(0), "class":"mk-line"}, svg);
+  ui.avg  = mk("circle", {cx:0, cy:0, r:4.5, "class":"mk-avg"}, svg);
+  ui.rec  = mk("circle", {cx:0, cy:0, r:5, "class":"mk-rec"}, svg);
+  ui.pill = mk("rect", {x:0, y:H-23, width:44, height:19, rx:9.5, "class":"mk-pill"}, svg);
+  ui.ytxt = mk("text", {x:0, y:H-9.5, "text-anchor":"middle", "class":"mk-year"}, svg);
+
+  /* ---------- noms des records, placés sans chevauchement ---------- */
+  var fs = desktop ? 12.5 : 11.5, maxLabels = desktop ? 99 : 5, shown = 0, placed = [], lines = [recPts, curve.poly];
+  function overlap(a,b){ return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
+  function infl(r,p){ return {x:r.x-p, y:r.y-p, w:r.w+2*p, h:r.h+2*p}; }
+  function hitsLines(r){
+    for(var k=0;k<lines.length;k++){ var L = lines[k];
+      for(var i=0;i<L.length-1;i++){
+        var a = L[i], b = L[i+1], n = Math.max(1, Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1]) / 2));
+        for(var s=0;s<=n;s++){
+          var x = a[0]+(b[0]-a[0])*s/n, y = a[1]+(b[1]-a[1])*s/n;
+          if(x >= r.x && x <= r.x+r.w && y >= r.y && y <= r.y+r.h) return true;
+        }
+      }
+    }
+    return false;
+  }
+  function fits(r, self){
+    if(r.x < ml+2 || r.x+r.w > W-4 || r.y < 2 || r.y+r.h > Y(0)-4) return false;
+    var rr = infl(r,5), i;                                   /* marge de confort autour du texte */
+    if(hitsLines(rr)) return false;
+    for(i=0;i<placed.length;i++) if(overlap(rr, infl(placed[i],5))) return false;
+    for(i=0;i<R.length;i++){ if(R[i] === self) continue; if(overlap(rr, {x:R[i].px-9, y:R[i].py-9, w:18, h:18})) return false; }
+    return true;
+  }
+  function label(txt, cls){
+    var el = mk("text", {"class":"lbl" + (cls ? " " + cls : ""), "font-size":fs}, svg);
+    var s = mk("tspan", {x:0, y:fs}, el); s.textContent = txt;
+    return {el:el, w:Math.ceil(el.getBBox().width), h:fs+3};
+  }
+  LBL.forEach(function(L){
+    if(shown >= maxLabels) return;
+    var r = R.filter(function(q){ return q.u.key === L[0]; })[0]; if(!r) return;
+    var T0 = label(L[1]), g = 8, w = T0.w, h = T0.h, px = r.px, py = r.py, c = [];
+    /* uniquement des positions collées au point : pas d'étiquette éloignée ni de trait de liaison */
+    c.push([px+g, py-g-h, 0], [px-g-w, py-g-h, 0], [px+g, py-h/2, 0], [px-g-w, py-h/2, 0], [px+g, py+g, 0], [px-g-w, py+g, 0]);
+    var ok = null, lift = 0;
+    for(var i=0;i<c.length && !ok;i++){ var rect = {x:c[i][0], y:c[i][1], w:w, h:h}; if(fits(rect, r)){ ok = rect; lift = c[i][2]; } }
+    if(!ok){ T0.el.remove(); return; }
+    if(lift > 0) svg.insertBefore(mk("line", {x1:px, y1:py-6, x2:clamp(px, ok.x, ok.x+ok.w), y2:ok.y+ok.h+1, "class":"leader"}), T0.el);
+    T0.el.setAttribute("transform", "translate(" + ok.x.toFixed(1) + "," + ok.y.toFixed(1) + ")");
+    placed.push(ok); shown++;
+  });
+  /* valeur finale de la moyenne */
+  var ee = mk("text", {"class":"lbl avg", "font-size":fs, "text-anchor":"end", x:W-4, y:Y(AVG[MAX]) - 11}, svg);
+  ee.textContent = fmt(Math.round(AVG[MAX]));
+
+  /* ---------- infobulle des points records ---------- */
+  var tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; host.appendChild(tip);
+  var hot = -1, pin = 0;
+  function hideTip(){
+    clearTimeout(pin); tip.hidden = true;
+    if(hot >= 0){ ui.dots[hot].classList.remove("hot"); ui.dots[hot].setAttribute("r", 5); hot = -1; }
+  }
+  function showTip(i){
+    if(hot === i && !tip.hidden) return;
+    hideTip(); hot = i; var r = R[i];
+    ui.dots[i].classList.add("hot"); ui.dots[i].setAttribute("r", 7);
+    tip.innerHTML = "<b>" + r.u.name + "</b><span>" + fmt(r.u.amt) + " · " + r.u.year + "</span>";
+    tip.hidden = false;
+    var w = tip.offsetWidth, h = tip.offsetHeight, top = r.py - 14 - h;
+    if(top < 2) top = r.py + 14;
+    tip.style.left = clamp(r.px - w / 2, 2, W - w - 2) + "px"; tip.style.top = top + "px";
+  }
+
+  /* ---------- interactions : survol/clic sur un point record, ou toucher/glisser pour changer d'année ---------- */
+  function svgPt(ev){ var rc = svg.getBoundingClientRect(), s = W / rc.width; return [(ev.clientX - rc.left) * s, (ev.clientY - rc.top) * s]; }
+  function yearAt(ev){ return clamp(Math.round(MIN + (svgPt(ev)[0] - ml) / pw * (MAX - MIN)), MIN, MAX); }
+  function nearestDot(ev){
+    var p = svgPt(ev), best = -1, bd = 14;
+    R.forEach(function(r, i){ var d = Math.hypot(r.px - p[0], r.py - p[1]); if(d < bd){ bd = d; best = i; } });
+    return best;
+  }
+  var down = null;
+  svg.addEventListener("pointerdown", function(e){ down = {x:e.clientX, moved:false}; try{ svg.setPointerCapture(e.pointerId); }catch(_){} });
+  svg.addEventListener("pointermove", function(e){
+    if(down){
+      if(down.moved || Math.abs(e.clientX - down.x) > 3){ down.moved = true; hideTip(); setYear(yearAt(e), false); }
+    } else if(e.pointerType === "mouse"){
+      var i = nearestDot(e); svg.style.cursor = i >= 0 ? "pointer" : "ew-resize";
+      if(i >= 0) showTip(i); else hideTip();
+    }
+  });
+  svg.addEventListener("pointerup", function(e){
+    if(down && !down.moved){
+      var i = nearestDot(e);
+      if(i >= 0){
+        setYear(R[i].from, true); showTip(i);
+        if(e.pointerType !== "mouse") pin = setTimeout(hideTip, 2800);
+      } else { hideTip(); setYear(yearAt(e), false); }
+    }
+    down = null;
+  });
+  svg.addEventListener("pointercancel", function(){ down = null; });
+  svg.addEventListener("pointerleave", function(e){ if(e.pointerType === "mouse" && !down) hideTip(); });
+  svg.addEventListener("keydown", function(e){
+    if(e.key === "ArrowLeft"){ setYear(year - 1, false); e.preventDefault(); }
+    else if(e.key === "ArrowRight"){ setYear(year + 1, false); e.preventDefault(); }
+  });
+
+  geo = {X:X, Y:Y, W:W, svg:svg};
+  updateMarker();
+}
+
+/* ===================== DÉMARRAGE ===================== */
+var lastW = 0, raf = 0;
+function schedule(){
+  var w = Math.floor(host.clientWidth);
+  if(w === lastW) return; lastW = w;
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(render);
+}
+if("ResizeObserver" in window){ new ResizeObserver(schedule).observe(host); new ResizeObserver(postHeight).observe(wrap); }
+else window.addEventListener("resize", function(){ schedule(); postHeight(); });
+lastW = Math.floor(host.clientWidth);
+render();
+paint(false);
+postHeight();
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ lastW = 0; schedule(); });
+})();
+</script>
+</body>
+</html>
